@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Breukenjager – Het Avontuur van de Verloren Schatten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --jungle:#0e2b23;
+  --jungle-2:#143a2f;
+  --parchment:#f3e7c9;
+  --parchment-2:#e9d9ae;
+  --gold:#f5b83d;
+  --gold-deep:#d4922a;
+  --coral:#e8604c;
+  --leaf:#3fae6a;
+  --sky:#5db7d4;
+  --ink:#2a2016;
+  --ink-soft:#5c4f3a;
+  --radius:18px;
+  --shadow:0 6px 0 rgba(0,0,0,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Nunito',sans-serif;
+  background:
+    radial-gradient(1200px 600px at 80% -10%, #1d4a3a 0%, transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, #123528 0%, transparent 55%),
+    var(--jungle);
+  color:var(--parchment);
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;
+}
+h1,h2,h3,.display{font-family:'Fredoka',sans-serif}
+button{font-family:inherit;cursor:pointer;border:none}
+
+.wrap{width:100%;max-width:860px;padding:16px;flex:1;display:flex;flex-direction:column}
+
+/* ---------- HUD ---------- */
+.hud{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.hud .title{font-family:'Fredoka';font-weight:700;font-size:1.25rem;color:var(--gold);letter-spacing:.5px;margin-right:auto}
+.pill{
+  background:var(--jungle-2);border:2px solid rgba(245,184,61,.35);
+  border-radius:999px;padding:6px 14px;font-weight:800;font-size:.95rem;
+  display:flex;align-items:center;gap:6px;color:var(--parchment)
+}
+.pill.clickable:hover{border-color:var(--gold);transform:translateY(-1px)}
+.pill .ic{font-size:1.05rem}
+
+/* ---------- Cards ---------- */
+.card{
+  background:var(--parchment);color:var(--ink);
+  border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);
+  border:3px solid var(--parchment-2);
+}
+.screen{display:none;animation:fadein .25s ease}
+.screen.active{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- Start ---------- */
+.start-hero{text-align:center;padding:34px 22px}
+.start-hero .compass{font-size:4rem;display:inline-block;animation:bob 3s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}
+.start-hero h1{font-size:clamp(1.9rem,5vw,2.8rem);color:var(--ink);margin:10px 0 4px}
+.start-hero h1 span{color:var(--gold-deep)}
+.start-hero p{color:var(--ink-soft);max-width:520px;margin:8px auto 22px;font-size:1.05rem}
+.btn{
+  background:var(--gold);color:var(--ink);font-family:'Fredoka';font-weight:700;
+  font-size:1.15rem;padding:13px 30px;border-radius:14px;
+  box-shadow:0 5px 0 var(--gold-deep);transition:transform .08s,box-shadow .08s;
+}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gold-deep)}
+.btn.secondary{background:#fff;box-shadow:0 5px 0 #cfc2a0;font-size:1rem;padding:10px 22px}
+.btn.green{background:var(--leaf);color:#fff;box-shadow:0 5px 0 #2c7e4b}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn:focus-visible,button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+
+/* ---------- Schatkaart ---------- */
+.map-card{padding:18px}
+.map-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:4px}
+.map-head h2{margin-right:auto}
+.conquest{display:flex;flex-direction:column;gap:4px;min-width:180px}
+.conquest span{font-weight:800;font-size:.85rem;color:var(--ink-soft)}
+.conquest-bar{height:12px;background:#dccfa8;border-radius:999px;overflow:hidden;border:2px solid #cbbb90}
+.conquest-bar > div{height:100%;width:0%;background:linear-gradient(90deg,var(--gold),#ffd97a);transition:width .6s ease;border-radius:999px}
+#map-svg-wrap svg{width:100%;height:auto;display:block;border-radius:14px}
+.region{cursor:pointer}
+.region:hover .region-ring{stroke-width:5;stroke:#d4922a}
+.region:focus-visible{outline:3px solid var(--sky);outline-offset:3px;border-radius:50%}
+.region.locked{cursor:not-allowed}
+.region-label{font-family:'Fredoka',sans-serif;font-weight:600}
+.territory{transition:fill-opacity .8s ease}
+.flag-pop{animation:flagpop .6s ease}
+@keyframes flagpop{0%{transform:scale(0)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes dashmove{to{stroke-dashoffset:-24}}
+.route-active{animation:dashmove 1.6s linear infinite}
+.treasure-x:hover circle{stroke-width:5}
+.bob-anim{animation:bob 2.4s ease-in-out infinite}
+.confetti-piece{
+  position:fixed;top:-40px;z-index:200;pointer-events:none;
+  animation:confall 2.4s ease-in forwards;
+}
+@keyframes confall{
+  0%{transform:translateY(0) rotate(0deg);opacity:1}
+  100%{transform:translateY(105vh) rotate(540deg);opacity:.85}
+}
+
+/* ---------- Levels ---------- */
+.lvl-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.lvl-btn{
+  width:72px;height:72px;border-radius:16px;background:#fff;border:3px solid var(--parchment-2);
+  font-family:'Fredoka';font-weight:700;font-size:1.3rem;color:var(--ink);
+  box-shadow:0 4px 0 #cfc2a0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+}
+.lvl-btn .st{font-size:.7rem;letter-spacing:1px}
+.lvl-btn:not(:disabled):hover{transform:translateY(-2px)}
+.lvl-btn:disabled{opacity:.45;cursor:not-allowed}
+.back-link{background:none;color:var(--ink-soft);font-weight:800;font-size:.95rem;margin-bottom:6px}
+.back-link:hover{color:var(--ink)}
+.screen .card > .back-link{display:inline-block}
+
+/* ---------- Game ---------- */
+.q-top{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.q-top .mission{font-weight:800;color:var(--ink-soft);font-size:.95rem}
+.progress{flex:1;height:14px;background:#dccfa8;border-radius:999px;overflow:hidden;min-width:120px}
+.progress > div{height:100%;background:linear-gradient(90deg,var(--leaf),#6cd394);width:0%;transition:width .3s;border-radius:999px}
+.q-prompt{font-family:'Fredoka';font-weight:600;font-size:1.35rem;margin-bottom:14px;line-height:1.35}
+.q-visual{display:flex;justify-content:center;margin:6px 0 16px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.choice{
+  background:#fff;border:3px solid var(--parchment-2);border-radius:14px;padding:14px 10px;
+  font-size:1.25rem;font-weight:800;color:var(--ink);box-shadow:0 4px 0 #d8cba5;
+  display:flex;align-items:center;justify-content:center;min-height:62px;transition:transform .08s;
+}
+.choice:hover:not(:disabled){transform:translateY(-2px);border-color:var(--gold)}
+.choice:disabled{cursor:default}
+.choice.correct{background:#e3f6ea;border-color:var(--leaf);box-shadow:0 4px 0 var(--leaf)}
+.choice.wrong{background:#fde6e2;border-color:var(--coral);box-shadow:0 4px 0 var(--coral)}
+.frac{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;font-weight:800}
+.frac .bar{width:100%;height:3px;background:currentColor;margin:2px 0;border-radius:2px}
+.input-row{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0 4px;flex-wrap:wrap}
+.frac-inputs{display:flex;flex-direction:column;align-items:center;gap:4px}
+.num-field{
+  width:84px;font-size:1.4rem;font-weight:800;text-align:center;padding:8px;
+  border:3px solid var(--parchment-2);border-radius:12px;background:#fff;color:var(--ink);font-family:inherit
+}
+.num-field:focus{outline:none;border-color:var(--gold)}
+.frac-inputs .divline{width:84px;height:4px;background:var(--ink);border-radius:2px}
+.feedback{
+  margin-top:16px;border-radius:14px;padding:14px 16px;font-weight:700;display:none;
+  animation:fadein .2s ease
+}
+.feedback.show{display:block}
+.feedback.ok{background:#e3f6ea;border:2px solid var(--leaf);color:#1d5c38}
+.feedback.bad{background:#fde6e2;border:2px solid var(--coral);color:#8c2b1c}
+.feedback .fb-title{font-family:'Fredoka';font-size:1.1rem;margin-bottom:3px}
+.hintbox{
+  margin-top:14px;background:#fff8e3;border:2px dashed var(--gold-deep);border-radius:14px;
+  padding:12px 16px;color:#6b5212;font-weight:700;display:none
+}
+.hintbox.show{display:block;animation:fadein .2s}
+.game-actions{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap;align-items:center}
+.streak-flame{font-weight:800;color:var(--gold-deep);margin-left:auto;font-size:.95rem}
+.coin-pop{
+  position:fixed;font-family:'Fredoka';font-weight:700;color:var(--gold);font-size:1.3rem;
+  pointer-events:none;animation:pop 1s ease forwards;text-shadow:0 2px 4px rgba(0,0,0,.4);z-index:50
+}
+@keyframes pop{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1;transform:translateY(-10px) scale(1.1)}100%{opacity:0;transform:translateY(-60px) scale(1)}}
+
+/* ---------- Result ---------- */
+.result-card{text-align:center;padding:34px 22px}
+.result-card .chest{font-size:4.2rem;display:inline-block}
+.chest.win{animation:chestjump .7s ease}
+@keyframes chestjump{0%{transform:scale(.4) rotate(-15deg)}60%{transform:scale(1.15) rotate(6deg)}100%{transform:scale(1)}}
+.stars-big{font-size:2.4rem;letter-spacing:6px;margin:8px 0}
+.result-stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 22px}
+.stat{background:#fff;border:2px solid var(--parchment-2);border-radius:12px;padding:8px 16px;font-weight:800;color:var(--ink)}
+.new-badge{
+  background:linear-gradient(135deg,#fff3d1,#ffe49a);border:2px solid var(--gold-deep);
+  border-radius:14px;padding:10px 18px;margin:6px auto;max-width:380px;font-weight:800;color:#6b4d09;
+  animation:fadein .4s
+}
+
+/* ---------- Badges modal ---------- */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+.modal-bg.show{display:flex}
+.modal{max-width:520px;width:100%;max-height:80vh;overflow:auto}
+.badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:14px}
+.badge{
+  background:#fff;border:2px solid var(--parchment-2);border-radius:14px;padding:12px;text-align:center;
+  font-weight:700;font-size:.85rem;color:var(--ink)
+}
+.badge .b-ic{font-size:1.9rem;display:block;margin-bottom:4px}
+.badge.locked{opacity:.4;filter:grayscale(1)}
+.modal h2{color:var(--ink)}
+.modal .btn{margin-top:16px}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+@media (max-width:520px){
+  .q-prompt{font-size:1.15rem}
+  .lvl-btn{width:62px;height:62px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hud">
+    <div class="title">🧭 Breukenjager</div>
+    <div class="pill"><span class="ic">🪙</span><span id="hud-coins">0</span></div>
+    <div class="pill"><span class="ic">⭐</span><span id="hud-stars">0</span></div>
+    <button class="pill clickable" id="btn-badges"><span class="ic">🏅</span><span id="hud-badges">0</span></button>
+  </div>
+
+  <!-- START -->
+  <section class="screen active" id="scr-start">
+    <div class="card start-hero">
+      <span class="compass">🧭</span>
+      <h1>Breukenjager<br><span>Het Avontuur van de Verloren Schatten</span></h1>
+      <p>Lang geleden verstopten ontdekkingsreizigers hun schatten in vier geheime werelden.
+      Alleen wie de taal van de <strong>breuken</strong> spreekt, kan de sloten kraken.
+      Los opdrachten op, verdien munten en sterren, en ontgrendel nieuwe gebieden!</p>
+      <button class="btn" id="btn-start">Start het avontuur ▶</button>
+    </div>
+  </section>
+
+  <!-- MAP -->
+  <section class="screen" id="scr-map">
+    <div class="card map-card">
+      <div class="map-head">
+        <h2>🗺️ Het Eiland van de Verloren Schatten</h2>
+        <div class="conquest">
+          <span id="conquest-label">Kaart veroverd: 0%</span>
+          <div class="conquest-bar"><div id="conquest-fill"></div></div>
+        </div>
+      </div>
+      <p style="color:var(--ink-soft);font-weight:600;margin-bottom:10px">Tik op een gebied om er missies te spelen. Verzamel <strong>6 sterren</strong> om de route naar het volgende gebied vrij te maken. Hoe meer sterren, hoe meer van de kaart je verovert!</p>
+      <div id="map-svg-wrap"></div>
+    </div>
+  </section>
+
+  <!-- LEVELS -->
+  <section class="screen" id="scr-levels">
+    <div class="card">
+      <button class="back-link" id="btn-back-map">◀ Terug naar de kaart</button>
+      <h2 id="lvl-world-title"></h2>
+      <p id="lvl-world-desc" style="color:var(--ink-soft);font-weight:600;margin-top:4px"></p>
+      <div class="lvl-row" id="lvl-row"></div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen" id="scr-game">
+    <div class="card">
+      <div class="q-top">
+        <span class="mission" id="g-mission"></span>
+        <div class="progress"><div id="g-progress"></div></div>
+        <span class="streak-flame" id="g-streak"></span>
+      </div>
+      <div class="q-prompt" id="g-prompt"></div>
+      <div class="q-visual" id="g-visual"></div>
+      <div id="g-answers"></div>
+      <div class="hintbox" id="g-hint"></div>
+      <div class="feedback" id="g-feedback"></div>
+      <div class="game-actions">
+        <button class="btn secondary" id="btn-hint">💡 Hint</button>
+        <button class="btn green" id="btn-check" style="display:none">Controleer</button>
+        <button class="btn" id="btn-next" style="display:none">Volgende ▶</button>
+        <button class="back-link" id="btn-quit" style="margin-left:auto">Missie stoppen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="screen" id="scr-result">
+    <div class="card result-card">
+      <span class="chest" id="r-chest">🪙</span>
+      <h2 id="r-title"></h2>
+      <div class="stars-big" id="r-stars"></div>
+      <div class="result-stats" id="r-stats"></div>
+      <div id="r-badges"></div>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:10px">
+        <button class="btn secondary" id="btn-retry">🔁 Opnieuw</button>
+        <button class="btn" id="btn-continue">Verder ▶</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- BADGES MODAL -->
+<div class="modal-bg" id="modal-badges">
+  <div class="card modal">
+    <h2>🏅 Jouw badges</h2>
+    <div class="badge-grid" id="badge-grid"></div>
+    <button class="btn secondary" id="btn-close-badges">Sluiten</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================
+   BREUKENJAGER v1 — educatief breukenspel (10–12 jaar)
+   ===================================================== */
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const ri = (a,b) => Math.floor(Math.random()*(b-a+1))+a;       // random int incl.
+const pick = arr => arr[ri(0,arr.length-1)];
+const shuffle = arr => { const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]];} return a; };
+const gcd = (a,b) => b ? gcd(b, a%b) : a;
+const simp = (n,d) => { const g = gcd(n,d); return [n/g, d/g]; };
+const fracEq = (n1,d1,n2,d2) => n1*d2 === n2*d1;
+const fracHTML = (n,d) => `<span class="frac"><span>${n}</span><span class="bar"></span><span>${d}</span></span>`;
+const fracTxt = (n,d) => `${n}/${d}`;
+
+/* ---------- SVG fractievisualisaties ---------- */
+function pieSVG(num, den, size=150, fill="#3fae6a"){
+  const cx=size/2, cy=size/2, r=size/2-6;
+  let paths="";
+  for(let i=0;i<den;i++){
+    const a1 = -Math.PI/2 + i*2*Math.PI/den;
+    const a2 = -Math.PI/2 + (i+1)*2*Math.PI/den;
+    const x1=cx+r*Math.cos(a1), y1=cy+r*Math.sin(a1);
+    const x2=cx+r*Math.cos(a2), y2=cy+r*Math.sin(a2);
+    const large = (a2-a1)>Math.PI ? 1 : 0;
+    const f = i<num ? fill : "#ffffff";
+    paths += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${large} 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${f}" stroke="#2a2016" stroke-width="2.5"/>`;
+  }
+  if(den===1){ paths = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${num>=1?fill:'#fff'}" stroke="#2a2016" stroke-width="2.5"/>`; }
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="${num} van ${den} delen gekleurd">${paths}</svg>`;
+}
+function barSVG(num, den, w=260, h=56, fill="#3a8fb5"){
+  const cw = w/den;
+  let rects="";
+  for(let i=0;i<den;i++){
+    const f = i<num ? fill : "#ffffff";
+    rects += `<rect x="${(i*cw).toFixed(1)}" y="0" width="${cw.toFixed(1)}" height="${h}" fill="${f}" stroke="#2a2016" stroke-width="2.5"/>`;
+  }
+  return `<svg viewBox="-2 -2 ${w+4} ${h+4}" width="${w}" height="${h}" role="img" aria-label="${num} van ${den} delen gekleurd">${rects}</svg>`;
+}
+function lineSVG(num, den, w=300){
+  const pad=18, h=70, y=40, len=w-2*pad;
+  let ticks="";
+  for(let i=0;i<=den;i++){
+    const x=pad+i*len/den;
+    ticks += `<line x1="${x}" y1="${y-9}" x2="${x}" y2="${y+9}" stroke="#2a2016" stroke-width="2.5"/>`;
+    if(i===0) ticks += `<text x="${x}" y="${y+28}" text-anchor="middle" font-size="15" font-weight="700" fill="#2a2016">0</text>`;
+    if(i===den) ticks += `<text x="${x}" y="${y+28}" text-anchor="middle" font-size="15" font-weight="700" fill="#2a2016">1</text>`;
+  }
+  const px = pad+num*len/den;
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="punt op getallenlijn">
+    <line x1="${pad}" y1="${y}" x2="${w-pad}" y2="${y}" stroke="#2a2016" stroke-width="3"/>
+    ${ticks}
+    <circle cx="${px}" cy="${y}" r="8" fill="#e8604c" stroke="#2a2016" stroke-width="2.5"/>
+    <text x="${px}" y="${y-16}" text-anchor="middle" font-size="20">📍</text>
+  </svg>`;
+}
+
+/* ---------- distractors voor MC-breuken ---------- */
+function fracDistractors(n,d,count=3){
+  const set = new Set([`${n}/${d}`]);
+  const out = [];
+  const cands = [
+    [d-n,d],[n,d+1],[n+1,d],[d,n],[n,d-1],[n-1,d],[n+1,d+1],[Math.max(1,n-1),d+1]
+  ];
+  for(const [a,b] of shuffle(cands)){
+    if(out.length>=count) break;
+    if(a>=1 && b>=2 && a<b+1 && !set.has(`${a}/${b}`) && !fracEq(a,b,n,d)){
+      set.add(`${a}/${b}`); out.push([a,b]);
+    }
+  }
+  let guard=0;
+  while(out.length<count && guard++<50){
+    const a=ri(1,9), b=ri(a+1,12);
+    if(!set.has(`${a}/${b}`) && !fracEq(a,b,n,d)){ set.add(`${a}/${b}`); out.push([a,b]); }
+  }
+  return out;
+}
+function numDistractors(answer, count=3, min=1){
+  const set=new Set([answer]); const out=[];
+  const cands=shuffle([answer+1,answer-1,answer+2,answer-2,answer*2,Math.max(min,Math.round(answer/2)),answer+3,answer+5]);
+  for(const c of cands){ if(out.length>=count) break; if(c>=min && !set.has(c)){set.add(c);out.push(c);} }
+  let guard=0;
+  while(out.length<count && guard++<50){ const c=answer+ri(1,10); if(!set.has(c)){set.add(c);out.push(c);} }
+  return out;
+}
+
+/* =====================================================
+   VRAGENGENERATOREN per wereld (level 1–5)
+   Elke vraag: {prompt, visual?, type:'mc'|'frac'|'num',
+                choices?, answer, hint, explain}
+   ===================================================== */
+
+/* W1 — Jungletempel: breuken herkennen */
+function genW1(level){
+  const variant = level>=4 ? pick(['figkeuze','lijn','figuur']) : 'figuur';
+  if(variant==='figuur' || level<4){
+    const dmax = level===1?4 : level===2?6 : 8;
+    const d = ri(2,dmax);
+    const n = ri(1,d-1);
+    const useBar = level>=2 && Math.random()<0.5;
+    return {
+      prompt: "Welk deel van de figuur is gekleurd?",
+      visual: useBar ? barSVG(n,d) : pieSVG(n,d),
+      type:'mc',
+      choices: shuffle([[n,d],...fracDistractors(n,d)]).map(([a,b])=>({html:fracHTML(a,b), ok:fracEq(a,b,n,d)})),
+      hint: `Tel eerst in hoeveel <strong>gelijke delen</strong> de figuur verdeeld is (de noemer, onderaan). Tel daarna de <strong>gekleurde</strong> delen (de teller, bovenaan).`,
+      explain: `De figuur is verdeeld in ${d} gelijke delen en ${n} ${n===1?'deel is':'delen zijn'} gekleurd. Dat is ${fracTxt(n,d)}.`
+    };
+  }
+  if(variant==='lijn'){
+    const d = pick([2,3,4,5,6,8]);
+    const n = ri(1,d-1);
+    return {
+      prompt: "Op welke breuk staat het vlaggetje op de getallenlijn?",
+      visual: lineSVG(n,d),
+      type:'mc',
+      choices: shuffle([[n,d],...fracDistractors(n,d)]).map(([a,b])=>({html:fracHTML(a,b), ok:fracEq(a,b,n,d)})),
+      hint: `Tel hoeveel <strong>stukjes</strong> er tussen 0 en 1 zitten: dat is de noemer. Tel daarna op welk streepje het vlaggetje staat: dat is de teller.`,
+      explain: `De lijn tussen 0 en 1 is verdeeld in ${d} stukjes. Het vlaggetje staat op het ${n}e streepje, dus op ${fracTxt(n,d)}.`
+    };
+  }
+  // figkeuze: welke figuur toont n/d?
+  const d = pick([3,4,5,6,8]);
+  const n = ri(1,d-1);
+  const wrongs = fracDistractors(n,d,3);
+  const choices = shuffle([[n,d,true],...wrongs.map(([a,b])=>[a,b,false])])
+    .map(([a,b,ok])=>({html:pieSVG(a,b,110), ok}));
+  return {
+    prompt: `Welke figuur toont de breuk ${fracTxt(n,d)}?`,
+    visual: `<div style="font-size:2rem">${fracHTML(n,d)}</div>`,
+    type:'mc', choices,
+    hint:`Zoek een figuur met precies <strong>${d} gelijke delen</strong>, waarvan er <strong>${n}</strong> gekleurd ${n===1?'is':'zijn'}.`,
+    explain:`${fracTxt(n,d)} betekent: ${d} gelijke delen, waarvan ${n} gekleurd.`
+  };
+}
+
+/* W2 — Piratenbaai: gelijkwaardige breuken & vereenvoudigen */
+function genW2(level){
+  if(level<=2){
+    const base = level===1 ? pick([[1,2],[1,3],[1,4],[2,3]]) : pick([[1,2],[2,3],[3,4],[2,5],[3,5],[1,4]]);
+    const k = level===1 ? pick([2,3]) : pick([2,3,4]);
+    const [n,d]=base; const ans=n*k;
+    return {
+      prompt:`Vul aan: ${fracTxt(n,d)} = <strong>?</strong> / ${d*k}`,
+      visual:`<div style="display:flex;gap:24px;align-items:center">${pieSVG(n,d,120)}<span style="font-size:1.6rem;font-weight:800">=</span>${pieSVG(n*k,d*k,120,"#d4922a")}</div>`,
+      type:'mc',
+      choices: shuffle([ans,...numDistractors(ans)]).map(v=>({html:String(v), ok:v===ans})),
+      hint:`De noemer ging van ${d} naar ${d*k}: hij werd <strong>×${k}</strong> gedaan. Doe hetzelfde met de teller!`,
+      explain:`Teller én noemer ×${k}: ${fracTxt(n,d)} = ${fracTxt(ans,d*k)}. De stukjes worden kleiner, maar het deel blijft even groot.`
+    };
+  }
+  if(level===4){
+    const base = pick([[1,2],[2,3],[3,4],[1,3],[2,5],[3,5]]);
+    const [n,d]=base; const k=pick([2,3,4]);
+    const good=[n*k,d*k];
+    const wrongs = fracDistractors(n,d,3).filter(([a,b])=>!fracEq(a,b,n,d)).slice(0,3);
+    return {
+      prompt:`Welke breuk is <strong>even groot</strong> als ${fracTxt(n,d)}?`,
+      type:'mc',
+      choices: shuffle([good,...wrongs]).map(([a,b])=>({html:fracHTML(a,b), ok:fracEq(a,b,n,d)})),
+      hint:`Een gelijkwaardige breuk vind je door teller en noemer met <strong>hetzelfde getal</strong> te vermenigvuldigen.`,
+      explain:`${fracTxt(n,d)} = ${fracTxt(good[0],good[1])} (teller en noemer ×${k}).`
+    };
+  }
+  // level 3 en 5: vereenvoudigen (invoer)
+  const bases = level===3 ? [[1,2],[1,3],[2,3],[1,4],[3,4]] : [[1,2],[2,3],[3,4],[2,5],[3,5],[4,5],[5,6],[3,8]];
+  const [sn,sd]=pick(bases);
+  const k = level===3 ? pick([2,3]) : pick([2,3,4,5]);
+  const n=sn*k, d=sd*k;
+  return {
+    prompt:`Vereenvoudig de breuk ${fracTxt(n,d)} zo ver mogelijk.`,
+    type:'frac', answer:[sn,sd],
+    hint:`Zoek een getal waardoor je <strong>teller én noemer</strong> allebei kunt delen. Probeer ${k} eens!`,
+    explain:`Deel teller en noemer door ${k}: ${fracTxt(n,d)} = ${fracTxt(sn,sd)}.`,
+    requireSimplest:true
+  };
+}
+
+/* W3 — Woestijnpiramide: optellen en aftrekken */
+function genW3(level){
+  if(level<=2){
+    const d = pick([4,5,6,8,10]);
+    const isAdd = level===1 ? true : Math.random()<0.5;
+    let a,b;
+    if(isAdd){ a=ri(1,d-2); b=ri(1,d-1-a); } else { a=ri(2,d-1); b=ri(1,a-1); }
+    const ans = isAdd ? a+b : a-b;
+    const q = {
+      prompt:`Reken uit: ${fracTxt(a,d)} ${isAdd?'+':'−'} ${fracTxt(b,d)} = ?`,
+      hint:`De noemers zijn <strong>gelijk</strong>! ${isAdd?'Tel':'Trek'} dan gewoon de tellers ${isAdd?'op':'van elkaar af'}. De noemer blijft ${d}.`,
+      explain:`${a} ${isAdd?'+':'−'} ${b} = ${ans}, dus het antwoord is ${fracTxt(ans,d)}.`
+    };
+    if(level===1){
+      q.type='mc';
+      q.choices = shuffle([[ans,d],...fracDistractors(ans,d)]).map(([x,y])=>({html:fracHTML(x,y), ok:fracEq(x,y,ans,d)}));
+    } else {
+      q.type='frac'; q.answer=[ans,d]; q.requireSimplest=false;
+    }
+    return q;
+  }
+  // ongelijke noemers
+  const pairs = level===3
+    ? [[2,4],[2,6],[3,6],[2,8],[4,8],[5,10]]              // ene noemer veelvoud van andere
+    : [[2,3],[3,4],[2,5],[3,5],[4,6],[4,5]];
+  let dd1, dd2, a, b, n1, n2, isAdd, raw, guard=0;
+  do{
+    [dd1,dd2] = shuffle(pick(pairs));
+    isAdd = Math.random()<0.6;
+    a=ri(1,dd1-1); b=ri(1,dd2-1);
+    var L=(dd1*dd2)/gcd(dd1,dd2);
+    n1=a*(L/dd1); n2=b*(L/dd2);
+    raw = isAdd ? n1+n2 : n1-n2;
+    guard++;
+  } while((isAdd ? raw>L : raw<1) && guard<60);   // som ≤ 1, verschil ≥ 1/L
+  if(isAdd ? raw>L : raw<1){ // veilige terugval
+    dd1=2; dd2=4; a=1; b=1; isAdd=true; L=4; raw=3; n1=2; n2=1;
+  }
+  const safeRaw = raw;
+  const [an,ad] = level===5 ? simp(safeRaw,L) : [safeRaw,L];
+  const q = {
+    prompt:`Reken uit: ${fracTxt(a,dd1)} ${isAdd?'+':'−'} ${fracTxt(b,dd2)} = ?` + (level===5?' <span style="font-size:.85em;color:#5c4f3a">(vereenvoudig je antwoord)</span>':''),
+    hint:`De noemers zijn verschillend. Maak ze eerst <strong>gelijknamig</strong>: een gemeenschappelijke noemer is <strong>${L}</strong>. ${fracTxt(a,dd1)} = ${fracTxt(a*(L/dd1),L)} en ${fracTxt(b,dd2)} = ${fracTxt(b*(L/dd2),L)}.`,
+    explain:`${fracTxt(a,dd1)} = ${fracTxt(a*(L/dd1),L)} en ${fracTxt(b,dd2)} = ${fracTxt(b*(L/dd2),L)}. ${isAdd?'Samen':'Het verschil is'}: ${fracTxt(safeRaw,L)}${level===5 && (an!==safeRaw||ad!==L) ? ` = ${fracTxt(an,ad)} (vereenvoudigd)`:''}.`
+  };
+  if(level===4){
+    q.type='mc';
+    q.choices = shuffle([[safeRaw,L],...fracDistractors(safeRaw,L)]).map(([x,y])=>({html:fracHTML(x,y), ok:fracEq(x,y,safeRaw,L)}));
+  } else {
+    q.type='frac'; q.answer=[an,ad]; q.requireSimplest = (level===5);
+  }
+  return q;
+}
+
+/* W4 — IJsgrot: breuk van een getal & vergelijken */
+function genW4(level){
+  if(level===3){
+    // vergelijken
+    let n1,d1,n2,d2,guard=0;
+    do{ d1=ri(2,8); n1=ri(1,d1-1); d2=ri(2,8); n2=ri(1,d2-1); guard++; }
+    while(fracEq(n1,d1,n2,d2) && guard<30);
+    const leftBig = n1*d2 > n2*d1;
+    return {
+      prompt:`Welke breuk is het <strong>grootst</strong>?`,
+      visual:`<div style="display:flex;gap:30px;align-items:center;font-size:2rem">${fracHTML(n1,d1)}<span style="font-size:1.2rem;color:#5c4f3a;font-weight:800">of</span>${fracHTML(n2,d2)}</div>`,
+      type:'mc',
+      choices: shuffle([
+        {html:fracHTML(n1,d1), ok:leftBig},
+        {html:fracHTML(n2,d2), ok:!leftBig}
+      ]),
+      hint:`Maak de breuken gelijknamig, of denk aan een pizza: hoe groter het gekleurde deel, hoe groter de breuk. Vergelijk ${fracTxt(n1*d2, d1*d2)} met ${fracTxt(n2*d1, d1*d2)}.`,
+      explain:`Gelijknamig maken: ${fracTxt(n1,d1)} = ${fracTxt(n1*d2,d1*d2)} en ${fracTxt(n2,d2)} = ${fracTxt(n2*d1,d1*d2)}. Dus ${leftBig?fracTxt(n1,d1):fracTxt(n2,d2)} is het grootst.`
+    };
+  }
+  // breuk van een getal
+  const sets = {
+    1:{dens:[2,4], unitOnly:true,  max:24},
+    2:{dens:[2,3,4,5], unitOnly:false, max:30},
+    4:{dens:[3,4,5,6,8], unitOnly:false, max:60},
+    5:{dens:[3,4,5,6,8,10], unitOnly:false, max:120}
+  }[level] || {dens:[2,4],unitOnly:true,max:24};
+  const d = pick(sets.dens);
+  const n = sets.unitOnly ? 1 : ri(1,d-1);
+  const part = ri(2, Math.floor(sets.max/d));
+  const total = part*d;
+  const ans = n*part;
+  const stories = [
+    t=>`Een schatkist bevat <strong>${t} munten</strong>. Jij mag er ${fracTxt(n,d)} van houden. Hoeveel munten krijg jij?`,
+    t=>`In de ijsgrot liggen <strong>${t} edelstenen</strong>. ${fracTxt(n,d)} ervan zijn blauw. Hoeveel blauwe edelstenen zijn er?`,
+    t=>`Een kaart toont <strong>${t} stappen</strong> naar de schat. Je hebt er al ${fracTxt(n,d)} gezet. Hoeveel stappen heb je gezet?`
+  ];
+  const isStory = level>=4 || Math.random()<0.4;
+  const q = {
+    prompt: isStory ? pick(stories)(total) : `Hoeveel is ${fracTxt(n,d)} van ${total}?`,
+    hint:`Deel ${total} eerst door de noemer ${d}: dat is ${part}. ${n>1?`Vermenigvuldig dan met de teller ${n}: ${part} × ${n}.`:'Klaar — dat is meteen je antwoord!'}`,
+    explain:`${total} : ${d} = ${part}${n>1?`, en ${part} × ${n} = ${ans}`:''}. Dus ${fracTxt(n,d)} van ${total} is ${ans}.`
+  };
+  if(level<=2){
+    q.type='mc';
+    q.choices = shuffle([ans,...numDistractors(ans)]).map(v=>({html:String(v), ok:v===ans}));
+  } else {
+    q.type='num'; q.answer=ans;
+  }
+  return q;
+}
+
+/* ---------- werelden ---------- */
+const WORLDS = [
+  {id:0, ic:'🌿', name:'Jungletempel', sub:'Breuken herkennen', desc:'Lees de oude tekens: welk deel is gekleurd?', gen:genW1,
+   color:'#2f8d56', x:185, y:415,
+   territory:'M95,330 C110,265 200,250 290,285 C350,315 360,400 310,460 C250,515 150,510 110,445 C92,408 88,370 95,330 Z',
+   deco:[['🌴',120,355,30],['🌴',255,345,26],['🌺',150,470,18],['🐒',270,455,20]]},
+  {id:1, ic:'🏴‍☠️', name:'Piratenbaai', sub:'Gelijkwaardige breuken', desc:'Kraak de piratencode: gelijkwaardige breuken en vereenvoudigen.', gen:genW2,
+   color:'#3a8fb5', x:592, y:430,
+   territory:'M470,340 C540,300 650,310 700,370 C730,425 700,490 620,510 C530,525 460,485 450,420 C448,388 452,360 470,340 Z',
+   deco:[['⛵',520,365,26],['🦜',660,370,20],['🏖️',515,485,20],['⚓',655,470,20]]},
+  {id:2, ic:'🏜️', name:'Woestijnpiramide', sub:'Optellen en aftrekken', desc:'Open de piramidepoorten door breuken op te tellen en af te trekken.', gen:genW3,
+   color:'#d4922a', x:585, y:165,
+   territory:'M470,90 C550,55 660,70 705,135 C730,195 700,255 630,270 C545,282 470,245 455,180 C450,145 455,112 470,90 Z',
+   deco:[['🐪',520,210,22],['🌵',665,215,20],['☀️',680,105,20],['🦂',505,120,16]]},
+  {id:3, ic:'🧊', name:'IJsgrot', sub:'Breuk van een getal', desc:'Smelt het ijs: bereken een breuk van een getal en vergelijk breuken.', gen:genW4,
+   color:'#7d8fc9', x:205, y:160,
+   territory:'M100,200 C90,130 170,75 260,80 C330,90 365,150 345,210 C320,268 230,285 160,260 C120,243 102,225 100,200 Z',
+   deco:[['🏔️',150,110,28],['🐧',265,225,20],['❄️',290,115,18],['🧊',135,235,18]]},
+];
+const LEVELS_PER_WORLD = 5;
+const QUESTIONS_PER_LEVEL = 6;
+const UNLOCK_STARS = 6;
+
+/* ---------- badges ---------- */
+const BADGES = [
+  {id:'first',   ic:'🗝️', name:'Eerste schat',     desc:'Voltooi je eerste missie'},
+  {id:'perfect', ic:'💎', name:'Vlekkeloos',        desc:'Haal 3 sterren in een missie'},
+  {id:'streak10',ic:'🔥', name:'Vurige reeks',      desc:'10 juiste antwoorden na elkaar'},
+  {id:'coins200',ic:'💰', name:'Muntenmeester',     desc:'Verzamel 200 munten'},
+  {id:'world',   ic:'🏆', name:'Wereldveroveraar',  desc:'Voltooi alle levels van een wereld'},
+  {id:'explorer',ic:'🌍', name:'Grote ontdekker',   desc:'Ontgrendel alle werelden'},
+  {id:'nohint',  ic:'🧠', name:'Slimme jager',      desc:'3 sterren zonder hints te gebruiken'},
+  {id:'master',  ic:'👑', name:'Meester van de Breuken', desc:'Vind de Grote Schat'},
+];
+
+/* ---------- spelstatus (per sessie) ---------- */
+const state = {
+  coins:0, streak:0, bestStreak:0, badges:new Set(),
+  stars: WORLDS.map(()=>Array(LEVELS_PER_WORLD).fill(0)),  // 0–3 per level
+  treasureFound:false,
+};
+const BOSS_QUESTIONS = 10;
+const BOSS_MAX_FOUT = 3;   // bij 3 fouten mislukt de eindmissie
+let cur = null; // huidige missie
+
+/* ---------- HUD & badges ---------- */
+function totalStars(){ return state.stars.flat().reduce((a,b)=>a+b,0); }
+function updateHUD(){
+  $('hud-coins').textContent = state.coins;
+  $('hud-stars').textContent = totalStars();
+  $('hud-badges').textContent = state.badges.size;
+}
+function coinPop(amount, x, y){
+  const el=document.createElement('div');
+  el.className='coin-pop'; el.textContent=`+${amount} 🪙`;
+  el.style.left=(x??window.innerWidth/2)+'px'; el.style.top=(y??120)+'px';
+  document.body.appendChild(el); setTimeout(()=>el.remove(),1000);
+}
+function award(id){
+  if(state.badges.has(id)) return null;
+  state.badges.add(id); updateHUD();
+  const b=BADGES.find(b=>b.id===id);
+  return b;
+}
+
+/* ---------- schermen ---------- */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+/* ---------- geïllustreerde schatkaart ---------- */
+function worldUnlocked(i){
+  if(i===0) return true;
+  return state.stars[i-1].reduce((a,b)=>a+b,0) >= UNLOCK_STARS;
+}
+function worldStars(i){ return state.stars[i].reduce((a,b)=>a+b,0); }
+function worldConquered(i){ return state.stars[i].every(s=>s>=1); }
+
+function buildMapSVG(){
+  const MAXS = LEVELS_PER_WORLD*3;
+  // golfjes in de zee
+  let waves='';
+  const wavePts=[[60,70],[720,60],[55,520],[740,540],[400,30],[400,545],[30,300],[770,290]];
+  wavePts.forEach(([x,y])=>{
+    waves+=`<path d="M${x-16},${y} q8,-7 16,0 q8,7 16,0" fill="none" stroke="#7fb2c4" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>`;
+  });
+
+  // route tussen de gebieden (in speel-volgorde), enkel getekend tot waar ontgrendeld
+  let routes='';
+  for(let i=0;i<WORLDS.length-1;i++){
+    const a=WORLDS[i], b=WORLDS[i+1];
+    const mx=(a.x+b.x)/2 + (i%2? -55:55), my=(a.y+b.y)/2 + (i%2? 40:-40);
+    const open = worldUnlocked(i+1);
+    routes+=`<path d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" fill="none"
+      stroke="${open?'#b5482f':'#a99b78'}" stroke-width="4" stroke-dasharray="2 12"
+      stroke-linecap="round" opacity="${open?1:.45}" class="${open?'route-active':''}"/>`;
+    if(!open){
+      // slotje halverwege de route
+      routes+=`<text x="${mx}" y="${my+6}" text-anchor="middle" font-size="24">🔒</text>`;
+    }
+  }
+
+  // gebieden
+  let regions='';
+  WORLDS.forEach((w,i)=>{
+    const unlocked = worldUnlocked(i);
+    const stars = worldStars(i);
+    const conquered = worldConquered(i);
+    // territorium kleurt mee met de verovering: vage tint zodra ontgrendeld, voller per ster
+    const fillOp = !unlocked ? 0 : 0.15 + 0.55*(stars/MAXS);
+    const territory=`<path class="territory" d="${w.territory}" fill="${w.color}"
+        fill-opacity="${fillOp.toFixed(2)}" stroke="${unlocked?w.color:'#a99b78'}"
+        stroke-width="3" stroke-dasharray="${conquered?'none':'7 6'}" stroke-opacity="${unlocked?.9:.5}"/>`;
+    const deco = w.deco.map(([e,x,y,s])=>
+      `<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" opacity="${unlocked?1:.35}" ${unlocked?'':'filter="url(#grayscale)"'}>${e}</text>`).join('');
+    const ring=`<circle class="region-ring" cx="${w.x}" cy="${w.y}" r="34" fill="#fffdf4"
+        stroke="${unlocked?w.color:'#a99b78'}" stroke-width="4"/>`;
+    const icon=`<text x="${w.x}" y="${w.y+10}" text-anchor="middle" font-size="30" ${unlocked?'':'opacity=".45"'}>${unlocked?w.ic:'🔒'}</text>`;
+    const label=`<g>
+        <rect x="${w.x-78}" y="${w.y+42}" width="156" height="42" rx="9" fill="#fffdf4" stroke="#cbbb90" stroke-width="2.5"/>
+        <text class="region-label" x="${w.x}" y="${w.y+60}" text-anchor="middle" font-size="15.5" fill="#2a2016">${w.name}</text>
+        <text x="${w.x}" y="${w.y+78}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#5c4f3a">${unlocked? `⭐ ${stars} / ${MAXS}` : `Nog vergrendeld`}</text>
+      </g>`;
+    const flag = conquered ? `<g class="flag-pop" style="transform-origin:${w.x+26}px ${w.y-26}px">
+        <line x1="${w.x+26}" y1="${w.y-26}" x2="${w.x+26}" y2="${w.y-62}" stroke="#5c4f3a" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M${w.x+26},${w.y-62} L${w.x+58},${w.y-53} L${w.x+26},${w.y-44} Z" fill="#f5b83d" stroke="#d4922a" stroke-width="2"/>
+      </g>` : '';
+    // wolkjes mist over vergrendeld gebied
+    const fog = !unlocked ? `<g opacity=".75">
+        <ellipse cx="${w.x-30}" cy="${w.y-34}" rx="42" ry="17" fill="#cfc8b6"/>
+        <ellipse cx="${w.x+34}" cy="${w.y-20}" rx="48" ry="19" fill="#dad3c2"/>
+        <ellipse cx="${w.x-12}" cy="${w.y-6}" rx="40" ry="16" fill="#c5bda9"/>
+      </g>` : '';
+    regions+=`<g class="region${unlocked?'':' locked'}" data-world="${i}" ${unlocked?`role="button" tabindex="0" aria-label="${w.name}, ${stars} van ${MAXS} sterren"`:`aria-label="${w.name}, vergrendeld"`}>
+        ${territory}${deco}${fog}${ring}${icon}${flag}${label}
+      </g>`;
+  });
+
+  // De Grote Schat in het midden: X verschijnt pas als alles veroverd is
+  const allConq = WORLDS.every((_,i)=>worldConquered(i));
+  let treasure;
+  if(state.treasureFound){
+    treasure = `<g class="flag-pop" style="transform-origin:400px 300px">
+         <text x="400" y="306" text-anchor="middle" font-size="46">💎</text>
+         <text x="400" y="340" text-anchor="middle" font-size="15" font-weight="800" fill="#7d2c1a">Schat gevonden!</text>
+         <circle cx="400" cy="292" r="46" fill="none" stroke="#f5b83d" stroke-width="3" stroke-dasharray="4 8" opacity=".9"/>
+       </g>`;
+  } else if(allConq){
+    treasure = `<g class="region treasure-x" id="treasure-btn" role="button" tabindex="0"
+         aria-label="De Grote Schat: start de eindmissie">
+         <circle cx="400" cy="296" r="52" fill="#fffdf4" fill-opacity=".75" stroke="#b5482f" stroke-width="3" stroke-dasharray="6 6"/>
+         <text x="400" y="312" text-anchor="middle" font-size="52" font-family="Fredoka" font-weight="700" fill="#b5482f">✕</text>
+         <text x="400" y="362" text-anchor="middle" font-size="14.5" font-weight="800" fill="#7d2c1a">De Grote Schat — speel de eindmissie!</text>
+         <text x="400" y="252" text-anchor="middle" font-size="28" class="bob-anim">💎</text>
+       </g>`;
+  } else {
+    treasure = `<g opacity=".5">
+         <text x="400" y="308" text-anchor="middle" font-size="34">❓</text>
+         <text x="400" y="336" text-anchor="middle" font-size="13" font-weight="800" fill="#8a7c5e">Verover alle gebieden…</text>
+       </g>`;
+  }
+
+  return `<svg viewBox="0 0 800 560" role="img" aria-label="Schatkaart van het eiland">
+    <defs>
+      <filter id="grayscale"><feColorMatrix type="saturate" values="0.1"/></filter>
+    </defs>
+    <!-- zee -->
+    <rect x="0" y="0" width="800" height="560" fill="#bcd9d2"/>
+    ${waves}
+    <text x="62" y="538" font-size="30" opacity=".85">🐙</text>
+    <text x="745" y="80" font-size="26" opacity=".85">⛵</text>
+    <text x="735" y="528" font-size="13" font-style="italic" fill="#48707f" text-anchor="end" font-weight="700">Hier zijn zeemonsters…</text>
+    <!-- eiland -->
+    <path d="M90,300 C70,200 150,115 260,95 C340,58 470,48 560,85 C685,108 742,200 722,300 C742,392 662,472 562,502 C460,542 330,542 230,502 C128,470 105,392 90,300 Z"
+      fill="#ecdcb4" stroke="#8a7c5e" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M90,300 C70,200 150,115 260,95 C340,58 470,48 560,85 C685,108 742,200 722,300 C742,392 662,472 562,502 C460,542 330,542 230,502 C128,470 105,392 90,300 Z"
+      fill="none" stroke="#fffdf4" stroke-width="1.5" stroke-dasharray="1 7" opacity=".9"/>
+    <!-- kompas -->
+    <g transform="translate(72,86)" opacity=".9">
+      <circle r="30" fill="#fffdf4" stroke="#8a7c5e" stroke-width="3"/>
+      <path d="M0,-22 L7,0 L0,22 L-7,0 Z" fill="#b5482f"/>
+      <path d="M-22,0 L0,-7 L22,0 L0,7 Z" fill="#5c4f3a"/>
+      <text y="-36" text-anchor="middle" font-size="15" font-weight="800" fill="#5c4f3a">N</text>
+    </g>
+    ${routes}
+    ${treasure}
+    ${regions}
+  </svg>`;
+}
+
+function renderMap(){
+  $('map-svg-wrap').innerHTML = buildMapSVG();
+  // klik & toetsenbord op de gebieden
+  document.querySelectorAll('.region:not(.locked):not(.treasure-x)').forEach(g=>{
+    const i=+g.dataset.world;
+    g.addEventListener('click',()=>openWorld(i));
+    g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();openWorld(i);} });
+  });
+  const tb=document.getElementById('treasure-btn');
+  if(tb){
+    tb.addEventListener('click',startBoss);
+    tb.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();startBoss();} });
+  }
+  // veroveringsbalk
+  const pct = Math.round(totalStars()/(WORLDS.length*LEVELS_PER_WORLD*3)*100);
+  $('conquest-fill').style.width=pct+'%';
+  $('conquest-label').textContent=`Kaart veroverd: ${pct}%`;
+  // badge: alle werelden ontgrendeld
+  if(WORLDS.every((_,i)=>worldUnlocked(i))){
+    const nb=award('explorer');
+    if(nb) flashBadgeToast(nb);
+  }
+}
+function flashBadgeToast(b){
+  const el=document.createElement('div');
+  el.className='coin-pop'; el.style.color='#fff';
+  el.textContent=`🏅 Nieuwe badge: ${b.name}!`;
+  el.style.left='50%'; el.style.top='90px'; el.style.transform='translateX(-50%)';
+  document.body.appendChild(el); setTimeout(()=>el.remove(),1400);
+}
+
+/* ---------- levels ---------- */
+let curWorld=0;
+function openWorld(i){
+  curWorld=i;
+  const w=WORLDS[i];
+  $('lvl-world-title').innerHTML=`${w.ic} ${w.name} — <span style="font-weight:500;font-size:.8em">${w.sub}</span>`;
+  $('lvl-world-desc').textContent=w.desc;
+  const row=$('lvl-row'); row.innerHTML='';
+  for(let l=0;l<LEVELS_PER_WORLD;l++){
+    const unlocked = l===0 || state.stars[i][l-1]>=1;
+    const st=state.stars[i][l];
+    const btn=document.createElement('button');
+    btn.className='lvl-btn'; btn.disabled=!unlocked;
+    btn.innerHTML=`<span>${unlocked? l+1 : '🔒'}</span><span class="st">${'★'.repeat(st)}${'☆'.repeat(3-st)}</span>`;
+    btn.setAttribute('aria-label',`Level ${l+1}${unlocked?'':' (vergrendeld)'}, ${st} van 3 sterren`);
+    if(unlocked) btn.addEventListener('click',()=>startMission(i,l));
+    row.appendChild(btn);
+  }
+  show('scr-levels');
+}
+
+/* ---------- missie ---------- */
+function startMission(worldIdx, levelIdx){
+  cur = {
+    world:worldIdx, level:levelIdx, qIndex:0, correct:0,
+    hintsUsed:0, answered:false, q:null,
+    coinsEarned:0,
+    preUnlockNext: worldIdx>=WORLDS.length-1 ? true : worldUnlocked(worldIdx+1),
+    preConquered: worldConquered(worldIdx)
+  };
+  nextQuestion();
+  show('scr-game');
+}
+
+/* ---------- eindmissie: De Grote Schat ---------- */
+function startBoss(){
+  cur = {
+    boss:true, qIndex:0, correct:0, mistakes:0,
+    hintsUsed:0, answered:false, q:null, coinsEarned:0
+  };
+  nextQuestion();
+  show('scr-game');
+}
+function bossHearts(){
+  const left = BOSS_MAX_FOUT - cur.mistakes;
+  return '❤️'.repeat(left) + '🖤'.repeat(BOSS_MAX_FOUT-left);
+}
+function nextQuestion(){
+  if(cur.boss){
+    // gemengde vragen uit alle werelden, op de hoogste niveaus
+    const w = pick(WORLDS);
+    cur.q = w.gen(ri(3,5));
+    cur.answered=false; cur.hintShown=false;
+    $('g-mission').textContent = `💎 De Grote Schat · Slot ${cur.qIndex+1}/${BOSS_QUESTIONS} · ${bossHearts()}`;
+    $('g-progress').style.width = (cur.qIndex/BOSS_QUESTIONS*100)+'%';
+  } else {
+    const w=WORLDS[cur.world];
+    cur.q = w.gen(cur.level+1);
+    cur.answered=false;
+    cur.hintShown=false;
+    $('g-mission').textContent = `${w.ic} ${w.name} · Level ${cur.level+1} · Vraag ${cur.qIndex+1}/${QUESTIONS_PER_LEVEL}`;
+    $('g-progress').style.width = (cur.qIndex/QUESTIONS_PER_LEVEL*100)+'%';
+  }
+  $('g-streak').textContent = state.streak>=2 ? `🔥 ${state.streak} op rij` : '';
+  $('g-prompt').innerHTML = cur.q.prompt;
+  $('g-visual').innerHTML = cur.q.visual || '';
+  $('g-hint').classList.remove('show');
+  $('g-feedback').className='feedback';
+  $('btn-next').style.display='none';
+  $('btn-hint').style.display='';
+  $('btn-hint').disabled=false;
+
+  const A=$('g-answers'); A.innerHTML='';
+  if(cur.q.type==='mc'){
+    $('btn-check').style.display='none';
+    const box=document.createElement('div'); box.className='choices';
+    cur.q.choices.forEach(c=>{
+      const b=document.createElement('button');
+      b.className='choice'; b.innerHTML=c.html;
+      b.addEventListener('click',()=>answerMC(b,c.ok));
+      box.appendChild(b);
+    });
+    A.appendChild(box);
+  } else if(cur.q.type==='frac'){
+    $('btn-check').style.display='';
+    A.innerHTML=`<div class="input-row">
+      <div class="frac-inputs">
+        <input class="num-field" id="in-num" type="number" inputmode="numeric" min="0" aria-label="teller" placeholder="?">
+        <div class="divline"></div>
+        <input class="num-field" id="in-den" type="number" inputmode="numeric" min="1" aria-label="noemer" placeholder="?">
+      </div></div>`;
+    $('in-num').focus();
+    [$('in-num'),$('in-den')].forEach(inp=>inp.addEventListener('keydown',e=>{if(e.key==='Enter')checkInput();}));
+  } else {
+    $('btn-check').style.display='';
+    A.innerHTML=`<div class="input-row"><input class="num-field" id="in-val" type="number" inputmode="numeric" style="width:130px" aria-label="antwoord" placeholder="?"></div>`;
+    $('in-val').focus();
+    $('in-val').addEventListener('keydown',e=>{if(e.key==='Enter')checkInput();});
+  }
+}
+
+function answerMC(btn, ok){
+  if(cur.answered) return;
+  cur.answered=true;
+  document.querySelectorAll('.choice').forEach(b=>{
+    b.disabled=true;
+  });
+  if(ok){ btn.classList.add('correct'); handleResult(true); }
+  else{
+    btn.classList.add('wrong');
+    // toon juiste keuze
+    const goods=[...document.querySelectorAll('.choice')];
+    cur.q.choices.forEach((c,i)=>{ if(c.ok) goods[i]?.classList.add('correct'); });
+    // mapping klopt niet 1-op-1 na shuffle? choices-array is dezelfde volgorde als knoppen:
+    handleResult(false);
+  }
+}
+function checkInput(){
+  if(cur.answered) return;
+  if(cur.q.type==='frac'){
+    const n=parseInt($('in-num').value,10), d=parseInt($('in-den').value,10);
+    if(isNaN(n)||isNaN(d)||d===0){ shake($('g-answers')); return; }
+    const [an,ad]=cur.q.answer;
+    let ok = fracEq(n,d,an,ad);
+    if(ok && cur.q.requireSimplest){
+      const [sn,sd]=simp(n,d);
+      if(sn!==n || sd!==d){
+        // juist maar niet vereenvoudigd: halve goedkeuring → fout met uitleg
+        cur.answered=true;
+        showFeedback(false, `Bijna! ${fracTxt(n,d)} is even groot, maar nog niet <strong>volledig vereenvoudigd</strong>. ${cur.q.explain}`);
+        afterAnswer(false);
+        return;
+      }
+    }
+    cur.answered=true;
+    handleResult(ok);
+  } else {
+    const v=parseInt($('in-val').value,10);
+    if(isNaN(v)){ shake($('g-answers')); return; }
+    cur.answered=true;
+    handleResult(v===cur.q.answer);
+  }
+}
+function shake(el){
+  el.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:200});
+}
+
+function handleResult(ok){
+  if(ok){
+    state.streak++; state.bestStreak=Math.max(state.bestStreak,state.streak);
+    cur.correct++;
+    let coins = cur.boss ? 15 : 10;
+    let bonusTxt='';
+    if(state.streak>0 && state.streak%3===0){ coins+=5; bonusTxt=' (+5 reeksbonus!)'; }
+    state.coins+=coins; cur.coinsEarned+=coins;
+    coinPop(coins);
+    if(state.streak>=10) { const b=award('streak10'); if(b) flashBadgeToast(b); }
+    if(state.coins>=200) { const b=award('coins200'); if(b) flashBadgeToast(b); }
+    const cheer = cur.boss ? pick(['Het slot klikt open!','Weer een slot gekraakt!','De schat komt dichterbij!'])
+                           : pick(['Goed gevonden!','Top!','Juist!','Sterk gespeeld!','Uitstekend, avonturier!']);
+    showFeedback(true, `${cheer} +${coins} munten${bonusTxt}. ${cur.q.explain}`);
+  } else {
+    state.streak=0;
+    if(cur.boss){
+      cur.mistakes++;
+      $('g-mission').textContent = `💎 De Grote Schat · Slot ${cur.qIndex+1}/${BOSS_QUESTIONS} · ${bossHearts()}`;
+      const warn = cur.mistakes>=BOSS_MAX_FOUT ? 'Je laatste hartje is gebroken…'
+                 : `Au! Je verliest een hartje (nog ${BOSS_MAX_FOUT-cur.mistakes}).`;
+      showFeedback(false, `${warn} ${cur.q.explain}`);
+    } else {
+      showFeedback(false, `${pick(['Nog niet juist.','Bijna!','Helaas, dat klopt niet.'])} ${cur.q.explain}`);
+    }
+  }
+  updateHUD();
+  afterAnswer(ok);
+}
+function showFeedback(ok, html){
+  const f=$('g-feedback');
+  f.className=`feedback show ${ok?'ok':'bad'}`;
+  f.innerHTML=`<div class="fb-title">${ok?'✅ Juist!':'❌ Niet juist'}</div>${html}`;
+}
+function afterAnswer(){
+  $('btn-check').style.display='none';
+  $('btn-hint').style.display='none';
+  $('btn-next').style.display='';
+  $('g-streak').textContent = state.streak>=2 ? `🔥 ${state.streak} op rij` : '';
+  $('btn-next').focus();
+}
+
+$('btn-hint').addEventListener('click',()=>{
+  if(cur.hintShown) return;
+  const cost = cur.boss ? 10 : 5;
+  const free = !cur.boss && cur.hintsUsed===0;
+  if(!free && state.coins<cost){
+    $('g-hint').innerHTML = cur.boss
+      ? `Bij de Grote Schat kost elke hint 10 🪙 — en die heb je nu niet. Denk goed na, avonturier!`
+      : 'Je hebt niet genoeg munten voor nog een hint (5 🪙). De eerste hint per missie is gratis!';
+    $('g-hint').classList.add('show');
+    return;
+  }
+  if(!free){ state.coins-=cost; updateHUD(); }
+  cur.hintsUsed++; cur.hintShown=true;
+  $('g-hint').innerHTML=`💡 <strong>Hint${free?' (gratis)':` (−${cost} 🪙)`}:</strong> ${cur.q.hint}`;
+  $('g-hint').classList.add('show');
+});
+
+$('btn-next').addEventListener('click',()=>{
+  if(cur.boss){
+    if(cur.mistakes>=BOSS_MAX_FOUT){ endBoss(false); return; }
+    cur.qIndex++;
+    if(cur.qIndex>=BOSS_QUESTIONS) endBoss(true);
+    else nextQuestion();
+    return;
+  }
+  cur.qIndex++;
+  if(cur.qIndex>=QUESTIONS_PER_LEVEL) endMission();
+  else nextQuestion();
+});
+$('btn-check').addEventListener('click',checkInput);
+$('btn-quit').addEventListener('click',()=>{
+  if(cur.boss){ renderMap(); show('scr-map'); }
+  else openWorld(cur.world);
+});
+
+/* ---------- einde eindmissie ---------- */
+function endBoss(win){
+  const newBadges=[];
+  if(win){
+    state.treasureFound=true;
+    state.coins+=100;
+    let b;
+    if((b=award('master'))) newBadges.push(b);
+    if(state.coins>=200 && (b=award('coins200'))) newBadges.push(b);
+  }
+  updateHUD();
+  $('r-chest').textContent = win ? '💎' : '🗝️';
+  $('r-chest').className = 'chest' + (win?' win':'');
+  $('r-title').textContent = win ? 'De Grote Schat is van jou!' : 'De schatkamer blijft dicht…';
+  $('r-stars').textContent = win ? '👑' : '';
+  $('r-stats').innerHTML = `
+    <span class="stat">🔓 ${cur.correct}/${BOSS_QUESTIONS} sloten gekraakt</span>
+    <span class="stat">🪙 +${cur.coinsEarned + (win?100:0)} munten${win?' (incl. 100 schatbonus)':''}</span>
+    <span class="stat">💡 ${cur.hintsUsed} hint${cur.hintsUsed===1?'':'s'}</span>`;
+  $('r-badges').innerHTML = (win
+    ? `<div class="new-badge">🎉 Je hebt alle ${BOSS_QUESTIONS} sloten gekraakt en bent nu een echte Breukenjager!</div>`
+    : `<div class="new-badge" style="background:#fdf0ec;border-color:#e8604c;color:#8c2b1c">Drie hartjes gebroken na ${cur.qIndex+1} sloten. Oefen nog wat in de gebieden en probeer het opnieuw — de schat wacht op je!</div>`)
+    + newBadges.map(b=>`<div class="new-badge">🏅 Nieuwe badge: ${b.ic} <strong>${b.name}</strong> — ${b.desc}</div>`).join('');
+  $('btn-retry').style.display = win ? 'none' : '';
+  $('btn-continue').textContent = 'Naar de kaart ▶';
+  show('scr-result');
+  if(win) confetti();
+}
+function confetti(){
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const symbols=['🪙','💎','⭐','🎉','✨'];
+  for(let i=0;i<46;i++){
+    const el=document.createElement('div');
+    el.className='confetti-piece';
+    el.textContent=pick(symbols);
+    el.style.left=ri(2,98)+'vw';
+    el.style.animationDelay=(Math.random()*1.2)+'s';
+    el.style.fontSize=ri(16,30)+'px';
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),3600);
+  }
+}
+
+/* ---------- einde missie ---------- */
+function endMission(){
+  const c=cur.correct;
+  let stars=0;
+  if(c>=QUESTIONS_PER_LEVEL) stars=3;
+  else if(c>=QUESTIONS_PER_LEVEL-1) stars=2;
+  else if(c>=QUESTIONS_PER_LEVEL-2) stars=1;
+
+  const prev=state.stars[cur.world][cur.level];
+  if(stars>prev) state.stars[cur.world][cur.level]=stars;
+
+  // bonusmunten per ster
+  const bonus=stars*10;
+  if(bonus>0){ state.coins+=bonus; }
+
+  // badges
+  const newBadges=[];
+  let b;
+  if(stars>=1 && (b=award('first'))) newBadges.push(b);
+  if(stars===3 && (b=award('perfect'))) newBadges.push(b);
+  if(stars===3 && cur.hintsUsed===0 && (b=award('nohint'))) newBadges.push(b);
+  if(state.stars[cur.world].every(s=>s>=1) && (b=award('world'))) newBadges.push(b);
+  if(state.coins>=200 && (b=award('coins200'))) newBadges.push(b);
+
+  updateHUD();
+
+  $('btn-retry').style.display='';
+  $('r-chest').textContent = stars>0 ? '🏆' : '🗝️';
+  $('r-chest').className = 'chest' + (stars>0?' win':'');
+  $('r-title').textContent = stars===3 ? 'Schat volledig geopend!'
+    : stars>0 ? 'Schatkist geopend!' : 'De schatkist blijft op slot…';
+  $('r-stars').textContent = '★'.repeat(stars)+'☆'.repeat(3-stars);
+  $('r-stars').style.color = stars>0 ? 'var(--gold-deep)' : '#b9ab8a';
+  $('r-stats').innerHTML = `
+    <span class="stat">✅ ${c}/${QUESTIONS_PER_LEVEL} juist</span>
+    <span class="stat">🪙 +${cur.coinsEarned+bonus} munten</span>
+    <span class="stat">💡 ${cur.hintsUsed} hint${cur.hintsUsed===1?'':'s'}</span>`;
+  $('r-badges').innerHTML = newBadges.map(b=>`<div class="new-badge">🏅 Nieuwe badge: ${b.ic} <strong>${b.name}</strong> — ${b.desc}</div>`).join('');
+  $('btn-continue').textContent = stars>0 ? 'Verder ▶' : 'Naar de levels';
+  show('scr-result');
+}
+$('btn-retry').addEventListener('click',()=>{ cur.boss ? startBoss() : startMission(cur.world,cur.level); });
+$('btn-continue').addEventListener('click',()=>{
+  renderMap();
+  if(cur.boss){ show('scr-map'); return; }
+  const newConquest = worldConquered(cur.world) && !cur.preConquered;
+  const newUnlock = cur.world<WORLDS.length-1 && worldUnlocked(cur.world+1) && !cur.preUnlockNext;
+  if(newConquest || newUnlock){ show('scr-map'); }   // laat de verovering op de kaart zien!
+  else openWorld(cur.world);
+});
+
+/* ---------- badges modal ---------- */
+function renderBadges(){
+  $('badge-grid').innerHTML = BADGES.map(b=>`
+    <div class="badge ${state.badges.has(b.id)?'':'locked'}">
+      <span class="b-ic">${b.ic}</span>${b.name}
+      <div style="font-weight:600;font-size:.78rem;color:#5c4f3a;margin-top:2px">${b.desc}</div>
+    </div>`).join('');
+}
+$('btn-badges').addEventListener('click',()=>{ renderBadges(); $('modal-badges').classList.add('show'); });
+$('btn-close-badges').addEventListener('click',()=>$('modal-badges').classList.remove('show'));
+$('modal-badges').addEventListener('click',e=>{ if(e.target===$('modal-badges')) $('modal-badges').classList.remove('show'); });
+
+/* ---------- navigatie ---------- */
+$('btn-start').addEventListener('click',()=>{ renderMap(); show('scr-map'); });
+$('btn-back-map').addEventListener('click',()=>{ renderMap(); show('scr-map'); });
+
+updateHUD();
+</script>
+</body>
+</html>
